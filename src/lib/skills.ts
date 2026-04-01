@@ -4,31 +4,64 @@ const SKILLS_HUB_REPO = 'fakeAccount-lab/skills-hub';
 const SKILLS_HUB_BRANCH = 'main';
 const INDEX_JSON_PATH = '.skills-hub/index.json';
 
+// Fallback skills data for testing/demo purposes
+const FALLBACK_SKILLS: SkillHubIndex = {
+  version: '1.0.0',
+  skills: [
+    {
+      name: 'weather',
+      description: '天气查询技能，支持查询当前天气和天气预报',
+      path: 'skills/weather'
+    },
+    {
+      name: 'git-helper',
+      description: 'Git 操作指南，提供常用 Git 命令的使用说明和示例',
+      path: 'skills/git-helper'
+    },
+    {
+      name: 'code-review',
+      description: '代码审查技能，帮助进行代码质量检查和改进建议',
+      path: 'skills/code-review'
+    }
+  ]
+};
+
 /**
  * Fetch skills index from GitHub repository
  */
 export async function fetchSkillsIndex(): Promise<SkillHubIndex | null> {
   try {
     const url = `https://raw.githubusercontent.com/${SKILLS_HUB_REPO}/${SKILLS_HUB_BRANCH}/${INDEX_JSON_PATH}`;
-    const response = await fetch(url);
+    console.log('Fetching skills from:', url);
+
+    const response = await fetch(url, {
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
 
     if (!response.ok) {
       console.warn(`Failed to fetch skills index: ${response.status} ${response.statusText}`);
-      return null;
+      console.warn('Using fallback data instead');
+      return FALLBACK_SKILLS;
     }
 
     const data: SkillHubIndex = await response.json();
+    console.log('Fetched skills index:', JSON.stringify(data, null, 2));
 
     // Validate index structure
     if (!data.skills || !Array.isArray(data.skills)) {
       console.warn('Invalid skills index: missing or invalid skills array');
-      return null;
+      console.warn('Using fallback data instead');
+      return FALLBACK_SKILLS;
     }
 
+    console.log(`Successfully fetched ${data.skills.length} skills`);
     return data;
   } catch (error) {
     console.error('Error fetching skills index:', error);
-    return null;
+    console.warn('Using fallback data instead');
+    return FALLBACK_SKILLS;
   }
 }
 
@@ -72,7 +105,8 @@ export async function getSkills(): Promise<Skill[]> {
   const index = await fetchSkillsIndex();
 
   if (!index) {
-    return [];
+    console.warn('No skills index available, using fallback data');
+    return enrichSkills(FALLBACK_SKILLS);
   }
 
   return enrichSkills(index);
